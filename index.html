@@ -93,13 +93,55 @@
         </div>
       </div>
 
+      <!-- Reproductor de canción en la página -->
+      <div class="bg-slate-950/85 border border-amber-500/25 rounded-2xl p-4 text-left space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Canción de la cápsula</p>
+            <p id="tituloCancion" class="text-sm font-bold text-white truncate">Nuestra canción especial</p>
+          </div>
+          <button type="button" id="btnPlayAudio" onclick="toggleAudio()"
+            class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shrink-0">
+            Reproducir
+          </button>
+        </div>
+
+        <!-- Modo YouTube embebido -->
+        <div id="boxYoutube" class="hidden space-y-2">
+          <div class="aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-black">
+            <iframe id="ytIframe" class="w-full h-full" src="" title="Reproductor de YouTube"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-slate-400">
+            <span>Si el video no carga aquí, ábrelo aparte.</span>
+            <a id="enlaceYTRespaldo" href="#" target="_blank" rel="noopener noreferrer"
+              class="underline font-semibold text-amber-300">Ver en YouTube</a>
+          </div>
+        </div>
+
+        <!-- Modo Audio directo / MP3 -->
+        <div id="boxAudioDirecto" class="space-y-2">
+          <input id="barraAudio" type="range" min="0" max="100" value="0" step="0.1" oninput="buscarAudio(this.value)"
+            class="w-full accent-amber-400 cursor-pointer" />
+          <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
+            <span id="tiempoActual">0:00</span>
+            <span id="tiempoTotal">0:00</span>
+          </div>
+        </div>
+
+        <audio id="audioPlayer" preload="metadata"></audio>
+
+        <div id="avisoAudioExterno" class="hidden text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <span>Este enlace externo no permite reproducirse directo aquí.</span>
+          <a id="enlaceMusicaRespaldo" href="#" target="_blank" rel="noopener noreferrer"
+            class="underline font-semibold text-amber-300 shrink-0">Abrir enlace</a>
+        </div>
+      </div>
+
       <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
-        <a id="enlaceMusica" href="https://open.spotify.com" target="_blank" rel="noopener noreferrer"
-          class="text-xs px-4 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 font-semibold">
-          Escuchar canción
-        </a>
         <a id="enlaceWA" href="#" target="_blank" rel="noopener noreferrer"
-          class="text-xs px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold">
+          class="text-xs px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">
           Enviar dedicatoria WA
         </a>
       </div>
@@ -127,10 +169,17 @@
       </div>
     </section>
 
-    <!-- Línea de tiempo -->
+    <!-- Línea de tiempo extendida -->
     <section class="glass rounded-3xl p-5 space-y-4">
-      <h2 class="text-sm font-bold uppercase tracking-wider text-amber-300">Línea de tiempo</h2>
-      <div id="listaHitos" class="space-y-3 border-l-2 border-amber-400/40 pl-4 ml-1"></div>
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-bold uppercase tracking-wider text-amber-300">Línea de tiempo</h2>
+        <span id="contadorHitos" class="text-[11px] text-slate-400">0 momentos</span>
+      </div>
+      <div id="listaHitos" class="relative space-y-4 border-l-2 border-amber-400/40 pl-5 ml-2"></div>
+      <button type="button" id="btnToggleHitos" onclick="toggleMostrarTodosHitos()"
+        class="hidden w-full text-xs py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-slate-700 font-semibold">
+        Ver toda la línea de tiempo
+      </button>
     </section>
 
     <!-- Galería -->
@@ -196,8 +245,16 @@
           <input id="edPortada" type="url" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">Enlace de canción / playlist</label>
+          <label class="block text-slate-400 mb-1">Nombre de la canción</label>
+          <input id="edTituloCancion" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div>
+          <label class="block text-slate-400 mb-1">URL de YouTube, audio (.mp3/.ogg) o enlace externo</label>
           <input id="edMusica" type="url" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+          <label class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
+            Subir audio desde el teléfono
+            <input type="file" accept="audio/*" class="hidden" onchange="cargarAudioLocal(event)" />
+          </label>
         </div>
         <div>
           <label class="block text-slate-400 mb-1">WhatsApp destino (con código de país, ej. 50499999999)</label>
@@ -213,7 +270,7 @@
         </div>
         <div>
           <label class="block text-slate-400 mb-1">Hitos (formato: Fecha | Título | Nota, uno por línea)</label>
-          <textarea id="edHitos" rows="3" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea>
+          <textarea id="edHitos" rows="7" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white"></textarea>
         </div>
       </div>
 
@@ -239,14 +296,15 @@
   </aside>
 
   <script>
-    const STORAGE_KEY = 'capsula_qr_data_v1';
+    const STORAGE_KEY = 'capsula_qr_data_v3';
     const DEFAULT_DATA = {
       ocasion: 'Aniversario',
       titulo: 'David & Paola',
       subtitulo: 'Una cápsula con nuestros mejores momentos, fechas y recuerdos.',
       fechaBase: '2022-06-15T18:00',
       portada: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80',
-      musica: 'https://open.spotify.com',
+      tituloCancion: 'Nuestra canción especial',
+      musica: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
       whatsapp: '50499999999',
       carta: 'Gracias por cada risa, cada viaje y cada día compartido. Este QR guarda un pedacito de nuestra historia para volver a abrirlo cuando queramos.',
       fotos: [
@@ -255,13 +313,22 @@
         'https://images.unsplash.com/photo-1501901609772-df0848060b33?auto=format&fit=crop&w=600&q=80'
       ],
       hitos: [
-        { fecha: '2022', titulo: 'El inicio', nota: 'El día que todo comenzó.' },
-        { fecha: '2024', titulo: 'Primer gran viaje', nota: 'Escapada inolvidable junto al lago.' },
-        { fecha: 'Hoy', titulo: 'Seguimos escribiendo', nota: 'Nuevas metas y recuerdos por venir.' }
+        { fecha: 'Capítulo 1 · 2022', titulo: 'El primer encuentro', nota: 'Una charla corta que cambió todo.' },
+        { fecha: 'Capítulo 2 · 2022', titulo: 'Primera cita oficial', nota: 'Café, risas y horas sin darnos cuenta.' },
+        { fecha: 'Capítulo 3 · 2023', titulo: 'Escapada al lago', nota: 'Primer viaje juntos con fotos interminables.' },
+        { fecha: 'Capítulo 4 · 2024', titulo: 'Nuevos retos', nota: 'Apoyándonos en cada cambio de etapa.' },
+        { fecha: 'Capítulo 5 · 2025', titulo: 'Hogar y familia', nota: 'Construyendo estabilidad y momentos en casa.' },
+        { fecha: 'Capítulo 6 · 2026', titulo: 'Aniversario inolvidable', nota: 'Celebrando lo que hemos logrado.' },
+        { fecha: 'Capítulo 7 · Hoy', titulo: 'Lo que viene', nota: 'Más rutas, metas y recuerdos por abrir.' }
       ]
     };
 
     let data = cargarData();
+    let mostrarTodosHitos = false;
+    let audioDataUrlTemporal = '';
+    let modoActualMusica = 'audio';
+
+    const audioEl = document.getElementById('audioPlayer');
 
     function cargarData() {
       try {
@@ -272,26 +339,171 @@
       }
     }
 
+    function extraerIdYouTube(url) {
+      if (!url) return '';
+      const match = String(url).match(
+        /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
+      );
+      return match ? match[1] : '';
+    }
+
+    function formatearTiempo(seg) {
+      if (!isFinite(seg) || seg < 0) return '0:00';
+      const m = Math.floor(seg / 60);
+      const s = Math.floor(seg % 60);
+      return `${m}:${String(s).padStart(2, '0')}`;
+    }
+
+    function configurarAudio() {
+      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
+      const boxYT = document.getElementById('boxYoutube');
+      const boxAudio = document.getElementById('boxAudioDirecto');
+      const ytIframe = document.getElementById('ytIframe');
+      const aviso = document.getElementById('avisoAudioExterno');
+      const respaldo = document.getElementById('enlaceMusicaRespaldo');
+      const btnPlay = document.getElementById('btnPlayAudio');
+
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      document.getElementById('barraAudio').value = 0;
+      document.getElementById('tiempoActual').textContent = '0:00';
+
+      const ytId = !audioDataUrlTemporal ? extraerIdYouTube(fuente) : '';
+      if (ytId) {
+        modoActualMusica = 'youtube';
+        boxYT.classList.remove('hidden');
+        boxAudio.classList.add('hidden');
+        aviso.classList.add('hidden');
+        ytIframe.src = `https://www.youtube.com/embed/${ytId}?rel=0`;
+        document.getElementById('enlaceYTRespaldo').href = fuente;
+        btnPlay.textContent = 'Ver en YT';
+        return;
+      }
+
+      modoActualMusica = 'audio';
+      boxYT.classList.add('hidden');
+      ytIframe.src = '';
+
+      const esEnlaceBloqueado = /spotify\.com|music\.apple\.com|soundcloud\.com/i.test(fuente);
+      if (!fuente || esEnlaceBloqueado) {
+        boxAudio.classList.add('hidden');
+        audioEl.removeAttribute('src');
+        respaldo.href = fuente || '#';
+        aviso.classList.toggle('hidden', !fuente);
+        btnPlay.textContent = 'Abrir enlace';
+        return;
+      }
+
+      boxAudio.classList.remove('hidden');
+      aviso.classList.add('hidden');
+      audioEl.src = fuente;
+      audioEl.load();
+      btnPlay.textContent = 'Reproducir';
+    }
+
+    function toggleAudio() {
+      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
+      if (modoActualMusica === 'youtube') {
+        const boxYT = document.getElementById('boxYoutube');
+        boxYT.classList.remove('hidden');
+        boxYT.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return;
+      }
+
+      const esEnlaceBloqueado = /spotify\.com|music\.apple\.com|soundcloud\.com/i.test(fuente);
+      if (!fuente || esEnlaceBloqueado) {
+        if (fuente) window.open(fuente, '_blank', 'noopener,noreferrer');
+        return;
+      }
+
+      if (audioEl.paused) {
+        audioEl.play().then(() => {
+          document.getElementById('btnPlayAudio').textContent = 'Pausar';
+        }).catch(() => {
+          document.getElementById('avisoAudioExterno').classList.remove('hidden');
+        });
+      } else {
+        audioEl.pause();
+        document.getElementById('btnPlayAudio').textContent = 'Reproducir';
+      }
+    }
+
+    function buscarAudio(val) {
+      if (!audioEl.duration) return;
+      audioEl.currentTime = (Number(val) / 100) * audioEl.duration;
+    }
+
+    audioEl.addEventListener('timeupdate', () => {
+      if (!audioEl.duration) return;
+      document.getElementById('barraAudio').value = (audioEl.currentTime / audioEl.duration) * 100;
+      document.getElementById('tiempoActual').textContent = formatearTiempo(audioEl.currentTime);
+    });
+
+    audioEl.addEventListener('loadedmetadata', () => {
+      document.getElementById('tiempoTotal').textContent = formatearTiempo(audioEl.duration);
+    });
+
+    audioEl.addEventListener('ended', () => {
+      document.getElementById('btnPlayAudio').textContent = 'Reproducir';
+    });
+
+    function cargarAudioLocal(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        audioDataUrlTemporal = String(reader.result || '');
+        document.getElementById('edMusica').value = '';
+        document.getElementById('edTituloCancion').value = file.name.replace(/\.[^.]+$/, '');
+        configurarAudio();
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function renderHitos() {
+      const hitos = data.hitos || [];
+      document.getElementById('contadorHitos').textContent = `${hitos.length} momentos`;
+      const visibles = mostrarTodosHitos ? hitos : hitos.slice(0, 5);
+
+      document.getElementById('listaHitos').innerHTML = visibles.map((h, idx) => `
+        <div class="relative bg-slate-950/75 border border-slate-800 rounded-2xl p-3.5">
+          <span class="absolute -left-[27px] top-4 h-3.5 w-3.5 rounded-full bg-amber-400 border-4 border-slate-950"></span>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold text-amber-400">${h.fecha || ''}</span>
+            <span class="text-[10px] text-slate-500">#${idx + 1}</span>
+          </div>
+          <p class="text-sm font-semibold text-white mt-0.5">${h.titulo || ''}</p>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">${h.nota || ''}</p>
+        </div>
+      `).join('');
+
+      const btn = document.getElementById('btnToggleHitos');
+      if (hitos.length > 5) {
+        btn.classList.remove('hidden');
+        btn.textContent = mostrarTodosHitos ? 'Mostrar menos hitos' : `Ver toda la línea de tiempo (${hitos.length})`;
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    function toggleMostrarTodosHitos() {
+      mostrarTodosHitos = !mostrarTodosHitos;
+      renderHitos();
+    }
+
     function renderTodo() {
       document.getElementById('badgeOcasion').textContent = data.ocasion;
       document.getElementById('tituloHistoria').textContent = data.titulo;
       document.getElementById('subtituloHistoria').textContent = data.subtitulo;
       document.getElementById('fotoPortada').src = data.portada;
-      document.getElementById('enlaceMusica').href = data.musica || '#';
+      document.getElementById('tituloCancion').textContent = data.tituloCancion || 'Nuestra canción especial';
       document.getElementById('textoCarta').textContent = data.carta;
 
       const msgWA = encodeURIComponent(`Hola, acabo de escanear la cápsula QR de ${data.titulo} y quería dejarte este mensaje: `);
       const tel = String(data.whatsapp || '').replace(/\D/g, '');
       document.getElementById('enlaceWA').href = tel ? `https://wa.me/${tel}?text=${msgWA}` : '#';
 
-      const listaHitos = document.getElementById('listaHitos');
-      listaHitos.innerHTML = (data.hitos || []).map(h => `
-        <div class="relative bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5">
-          <span class="text-[11px] font-bold text-amber-400">${h.fecha || ''}</span>
-          <p class="text-sm font-semibold text-white">${h.titulo || ''}</p>
-          <p class="text-xs text-slate-400 mt-0.5">${h.nota || ''}</p>
-        </div>
-      `).join('');
+      renderHitos();
 
       const galeria = document.getElementById('galeriaGrid');
       galeria.innerHTML = (data.fotos || []).map(url => `
@@ -303,6 +515,8 @@
       const urlActual = window.location.href;
       document.getElementById('urlActualTexto').textContent = urlActual;
       document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(urlActual)}`;
+
+      configurarAudio();
     }
 
     function actualizarContador() {
@@ -340,7 +554,8 @@
         document.getElementById('edSubtitulo').value = data.subtitulo;
         document.getElementById('edFecha').value = data.fechaBase;
         document.getElementById('edPortada').value = data.portada;
-        document.getElementById('edMusica').value = data.musica;
+        document.getElementById('edTituloCancion').value = data.tituloCancion || '';
+        document.getElementById('edMusica').value = audioDataUrlTemporal ? '' : (data.musica || '');
         document.getElementById('edWA').value = data.whatsapp;
         document.getElementById('edCarta').value = data.carta;
         document.getElementById('edFotos').value = (data.fotos || []).join('\n');
@@ -350,13 +565,18 @@
     }
 
     function guardarCambiosEditor() {
+      const musicaInput = document.getElementById('edMusica').value.trim();
+      const musicaFinal = musicaInput || audioDataUrlTemporal || data.musica || '';
+      if (musicaInput) audioDataUrlTemporal = '';
+
       data = {
         ocasion: document.getElementById('edOcasion').value,
         titulo: document.getElementById('edTitulo').value.trim() || 'Historia QR',
         subtitulo: document.getElementById('edSubtitulo').value.trim(),
         fechaBase: document.getElementById('edFecha').value || DEFAULT_DATA.fechaBase,
         portada: document.getElementById('edPortada').value.trim() || DEFAULT_DATA.portada,
-        musica: document.getElementById('edMusica').value.trim(),
+        tituloCancion: document.getElementById('edTituloCancion').value.trim() || 'Nuestra canción especial',
+        musica: musicaFinal,
         whatsapp: document.getElementById('edWA').value.trim(),
         carta: document.getElementById('edCarta').value,
         fotos: document.getElementById('edFotos').value.split('\n').map(s => s.trim()).filter(Boolean),
@@ -365,7 +585,13 @@
           return { fecha, titulo, nota };
         }).filter(h => h.titulo || h.nota)
       };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch {
+        alert('El audio subido es muy pesado para guardarse en localStorage; usa una URL de YouTube o .mp3 para conservarlo al recargar.');
+      }
+
       renderTodo();
       actualizarContador();
       toggleEditor(false);
@@ -385,6 +611,7 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
+          audioDataUrlTemporal = '';
           data = { ...DEFAULT_DATA, ...JSON.parse(reader.result) };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           renderTodo();
@@ -398,6 +625,7 @@
     }
 
     function restaurarDemo() {
+      audioDataUrlTemporal = '';
       localStorage.removeItem(STORAGE_KEY);
       data = structuredClone(DEFAULT_DATA);
       renderTodo();
