@@ -31,10 +31,25 @@
       transform: translateY(0);
       opacity: 1;
     }
+
+    @keyframes girarVinilo {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .vinilo {
+      background:
+        radial-gradient(circle at center, #0f172a 0 18%, #f59e0b 18.5% 20%, #090d16 20.5% 100%);
+      box-shadow:
+        inset 0 0 0 2px rgba(255, 255, 255, 0.06),
+        inset 0 0 0 10px rgba(15, 23, 42, 0.85),
+        inset 0 0 0 12px rgba(251, 191, 36, 0.14),
+        inset 0 0 0 22px rgba(15, 23, 42, 0.85),
+        0 12px 28px rgba(0, 0, 0, 0.55);
+      animation: girarVinilo 7s linear infinite;
+    }
   </style>
 </head>
 <body class="text-slate-100 min-h-screen pb-24">
-  <!-- Barra superior -->
   <header class="sticky top-0 z-30 glass border-b border-amber-500/20">
     <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
@@ -57,7 +72,7 @@
   </header>
 
   <main class="max-w-xl mx-auto px-4 pt-6 space-y-6">
-    <!-- Portada -->
+    <!-- Carta de presentación -->
     <section class="glass rounded-3xl p-6 text-center space-y-4 shadow-2xl">
       <div class="w-28 h-28 mx-auto rounded-full p-1 bg-gradient-to-tr from-amber-500 via-yellow-300 to-amber-600">
         <img id="fotoPortada" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80"
@@ -73,8 +88,7 @@
         </p>
       </div>
 
-      <!-- Contador en vivo -->
-      <div class="grid grid-cols-4 gap-2 pt-2">
+      <div class="grid grid-cols-4 gap-2 pt-1">
         <div class="bg-slate-950/80 border border-slate-800 rounded-2xl p-3">
           <p id="cntDias" class="text-xl font-bold text-amber-400 tabular-nums">0</p>
           <p class="text-[11px] text-slate-400">Días</p>
@@ -93,50 +107,29 @@
         </div>
       </div>
 
-      <!-- Reproductor de canción en la página -->
-      <div class="bg-slate-950/85 border border-amber-500/25 rounded-2xl p-4 text-left space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
+      <!-- Disco giratorio + YouTube embebido SIEMPRE en la carta de presentación -->
+      <div class="bg-slate-950/90 border border-amber-500/25 rounded-2xl p-4 text-left space-y-3">
+        <div class="flex items-center gap-4">
+          <div class="vinilo w-16 h-16 rounded-full shrink-0 flex items-center justify-center" aria-hidden="true">
+            <img id="fotoDisco" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=300&q=80"
+              alt="Carátula" class="w-7 h-7 rounded-full object-cover border border-amber-300/70" />
+          </div>
+          <div class="min-w-0 flex-1">
             <p class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Canción de la cápsula</p>
             <p id="tituloCancion" class="text-sm font-bold text-white truncate">Nuestra canción especial</p>
-          </div>
-          <button type="button" id="btnPlayAudio" onclick="toggleAudio()"
-            class="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shrink-0">
-            Reproducir
-          </button>
-        </div>
-
-        <!-- Modo YouTube embebido -->
-        <div id="boxYoutube" class="hidden space-y-2">
-          <div class="aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-black">
-            <iframe id="ytIframe" class="w-full h-full" src="" title="Reproductor de YouTube"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-slate-400">
-            <span>Si el video no carga aquí, ábrelo aparte.</span>
-            <a id="enlaceYTRespaldo" href="#" target="_blank" rel="noopener noreferrer"
-              class="underline font-semibold text-amber-300">Ver en YouTube</a>
+            <p class="text-[11px] text-slate-400">Toca play aquí mismo sin salir de la carta</p>
           </div>
         </div>
 
-        <!-- Modo Audio directo / MP3 -->
-        <div id="boxAudioDirecto" class="space-y-2">
-          <input id="barraAudio" type="range" min="0" max="100" value="0" step="0.1" oninput="buscarAudio(this.value)"
-            class="w-full accent-amber-400 cursor-pointer" />
-          <div class="flex items-center justify-between text-[11px] text-slate-400 tabular-nums">
-            <span id="tiempoActual">0:00</span>
-            <span id="tiempoTotal">0:00</span>
-          </div>
+        <div class="aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-black">
+          <iframe id="ytPlayer" class="w-full h-full" src="" title="Canción de YouTube"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         </div>
 
-        <audio id="audioPlayer" preload="metadata"></audio>
-
-        <div id="avisoAudioExterno" class="hidden text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 flex items-center justify-between gap-2">
-          <span>Este enlace externo no permite reproducirse directo aquí.</span>
-          <a id="enlaceMusicaRespaldo" href="#" target="_blank" rel="noopener noreferrer"
-            class="underline font-semibold text-amber-300 shrink-0">Abrir enlace</a>
-        </div>
+        <p id="avisoYT" class="hidden text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
+          Pega un enlace válido de YouTube en <strong>Editar</strong> (watch, youtu.be o shorts).
+        </p>
       </div>
 
       <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -202,12 +195,11 @@
     </section>
   </main>
 
-  <!-- Visor de foto -->
   <div id="modalFoto" onclick="cerrarFoto()" class="fixed inset-0 z-50 hidden bg-black/90 flex items-center justify-center p-4">
     <img id="modalFotoImg" src="" alt="Vista ampliada" class="max-h-[85vh] max-w-full rounded-2xl shadow-2xl" />
   </div>
 
-  <!-- Panel Editor Deslizante -->
+  <!-- Panel Editor -->
   <aside id="panelEditor" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex justify-end">
     <div class="w-full max-w-md bg-slate-900 border-l border-slate-700 h-full overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -249,12 +241,8 @@
           <input id="edTituloCancion" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
         </div>
         <div>
-          <label class="block text-slate-400 mb-1">URL de YouTube, audio (.mp3/.ogg) o enlace externo</label>
-          <input id="edMusica" type="url" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
-          <label class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
-            Subir audio desde el teléfono
-            <input type="file" accept="audio/*" class="hidden" onchange="cargarAudioLocal(event)" />
-          </label>
+          <label class="block text-slate-400 mb-1">Link de YouTube</label>
+          <input id="edMusica" type="url" placeholder="https://www.youtube.com/watch?v=..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
         </div>
         <div>
           <label class="block text-slate-400 mb-1">WhatsApp destino (con código de país, ej. 50499999999)</label>
@@ -296,7 +284,7 @@
   </aside>
 
   <script>
-    const STORAGE_KEY = 'capsula_qr_data_v3';
+    const STORAGE_KEY = 'capsula_qr_data_v7';
     const DEFAULT_DATA = {
       ocasion: 'Aniversario',
       titulo: 'David & Paola',
@@ -304,7 +292,7 @@
       fechaBase: '2022-06-15T18:00',
       portada: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80',
       tituloCancion: 'Nuestra canción especial',
-      musica: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
+      musica: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
       whatsapp: '50499999999',
       carta: 'Gracias por cada risa, cada viaje y cada día compartido. Este QR guarda un pedacito de nuestra historia para volver a abrirlo cuando queramos.',
       fotos: [
@@ -325,10 +313,6 @@
 
     let data = cargarData();
     let mostrarTodosHitos = false;
-    let audioDataUrlTemporal = '';
-    let modoActualMusica = 'audio';
-
-    const audioEl = document.getElementById('audioPlayer');
 
     function cargarData() {
       try {
@@ -341,123 +325,28 @@
 
     function extraerIdYouTube(url) {
       if (!url) return '';
-      const match = String(url).match(
+      const m = String(url).match(
         /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/i
       );
-      return match ? match[1] : '';
+      return m ? m[1] : '';
     }
 
-    function formatearTiempo(seg) {
-      if (!isFinite(seg) || seg < 0) return '0:00';
-      const m = Math.floor(seg / 60);
-      const s = Math.floor(seg % 60);
-      return `${m}:${String(s).padStart(2, '0')}`;
-    }
+    function cargarYouTubeEnCarta() {
+      const ytId = extraerIdYouTube(data.musica);
+      const iframe = document.getElementById('ytPlayer');
+      const aviso = document.getElementById('avisoYT');
 
-    function configurarAudio() {
-      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
-      const boxYT = document.getElementById('boxYoutube');
-      const boxAudio = document.getElementById('boxAudioDirecto');
-      const ytIframe = document.getElementById('ytIframe');
-      const aviso = document.getElementById('avisoAudioExterno');
-      const respaldo = document.getElementById('enlaceMusicaRespaldo');
-      const btnPlay = document.getElementById('btnPlayAudio');
-
-      audioEl.pause();
-      audioEl.currentTime = 0;
-      document.getElementById('barraAudio').value = 0;
-      document.getElementById('tiempoActual').textContent = '0:00';
-
-      const ytId = !audioDataUrlTemporal ? extraerIdYouTube(fuente) : '';
-      if (ytId) {
-        modoActualMusica = 'youtube';
-        boxYT.classList.remove('hidden');
-        boxAudio.classList.add('hidden');
-        aviso.classList.add('hidden');
-        ytIframe.src = `https://www.youtube.com/embed/${ytId}?rel=0`;
-        document.getElementById('enlaceYTRespaldo').href = fuente;
-        btnPlay.textContent = 'Ver en YT';
+      if (!ytId) {
+        iframe.src = '';
+        aviso.classList.remove('hidden');
         return;
       }
 
-      modoActualMusica = 'audio';
-      boxYT.classList.add('hidden');
-      ytIframe.src = '';
-
-      const esEnlaceBloqueado = /spotify\.com|music\.apple\.com|soundcloud\.com/i.test(fuente);
-      if (!fuente || esEnlaceBloqueado) {
-        boxAudio.classList.add('hidden');
-        audioEl.removeAttribute('src');
-        respaldo.href = fuente || '#';
-        aviso.classList.toggle('hidden', !fuente);
-        btnPlay.textContent = 'Abrir enlace';
-        return;
-      }
-
-      boxAudio.classList.remove('hidden');
       aviso.classList.add('hidden');
-      audioEl.src = fuente;
-      audioEl.load();
-      btnPlay.textContent = 'Reproducir';
-    }
-
-    function toggleAudio() {
-      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
-      if (modoActualMusica === 'youtube') {
-        const boxYT = document.getElementById('boxYoutube');
-        boxYT.classList.remove('hidden');
-        boxYT.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        return;
+      const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&playsinline=1`;
+      if (iframe.src !== embedUrl) {
+        iframe.src = embedUrl;
       }
-
-      const esEnlaceBloqueado = /spotify\.com|music\.apple\.com|soundcloud\.com/i.test(fuente);
-      if (!fuente || esEnlaceBloqueado) {
-        if (fuente) window.open(fuente, '_blank', 'noopener,noreferrer');
-        return;
-      }
-
-      if (audioEl.paused) {
-        audioEl.play().then(() => {
-          document.getElementById('btnPlayAudio').textContent = 'Pausar';
-        }).catch(() => {
-          document.getElementById('avisoAudioExterno').classList.remove('hidden');
-        });
-      } else {
-        audioEl.pause();
-        document.getElementById('btnPlayAudio').textContent = 'Reproducir';
-      }
-    }
-
-    function buscarAudio(val) {
-      if (!audioEl.duration) return;
-      audioEl.currentTime = (Number(val) / 100) * audioEl.duration;
-    }
-
-    audioEl.addEventListener('timeupdate', () => {
-      if (!audioEl.duration) return;
-      document.getElementById('barraAudio').value = (audioEl.currentTime / audioEl.duration) * 100;
-      document.getElementById('tiempoActual').textContent = formatearTiempo(audioEl.currentTime);
-    });
-
-    audioEl.addEventListener('loadedmetadata', () => {
-      document.getElementById('tiempoTotal').textContent = formatearTiempo(audioEl.duration);
-    });
-
-    audioEl.addEventListener('ended', () => {
-      document.getElementById('btnPlayAudio').textContent = 'Reproducir';
-    });
-
-    function cargarAudioLocal(e) {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        audioDataUrlTemporal = String(reader.result || '');
-        document.getElementById('edMusica').value = '';
-        document.getElementById('edTituloCancion').value = file.name.replace(/\.[^.]+$/, '');
-        configurarAudio();
-      };
-      reader.readAsDataURL(file);
     }
 
     function renderHitos() {
@@ -496,6 +385,7 @@
       document.getElementById('tituloHistoria').textContent = data.titulo;
       document.getElementById('subtituloHistoria').textContent = data.subtitulo;
       document.getElementById('fotoPortada').src = data.portada;
+      document.getElementById('fotoDisco').src = data.portada;
       document.getElementById('tituloCancion').textContent = data.tituloCancion || 'Nuestra canción especial';
       document.getElementById('textoCarta').textContent = data.carta;
 
@@ -516,7 +406,7 @@
       document.getElementById('urlActualTexto').textContent = urlActual;
       document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(urlActual)}`;
 
-      configurarAudio();
+      cargarYouTubeEnCarta();
     }
 
     function actualizarContador() {
@@ -555,7 +445,7 @@
         document.getElementById('edFecha').value = data.fechaBase;
         document.getElementById('edPortada').value = data.portada;
         document.getElementById('edTituloCancion').value = data.tituloCancion || '';
-        document.getElementById('edMusica').value = audioDataUrlTemporal ? '' : (data.musica || '');
+        document.getElementById('edMusica').value = data.musica || '';
         document.getElementById('edWA').value = data.whatsapp;
         document.getElementById('edCarta').value = data.carta;
         document.getElementById('edFotos').value = (data.fotos || []).join('\n');
@@ -565,10 +455,6 @@
     }
 
     function guardarCambiosEditor() {
-      const musicaInput = document.getElementById('edMusica').value.trim();
-      const musicaFinal = musicaInput || audioDataUrlTemporal || data.musica || '';
-      if (musicaInput) audioDataUrlTemporal = '';
-
       data = {
         ocasion: document.getElementById('edOcasion').value,
         titulo: document.getElementById('edTitulo').value.trim() || 'Historia QR',
@@ -576,7 +462,7 @@
         fechaBase: document.getElementById('edFecha').value || DEFAULT_DATA.fechaBase,
         portada: document.getElementById('edPortada').value.trim() || DEFAULT_DATA.portada,
         tituloCancion: document.getElementById('edTituloCancion').value.trim() || 'Nuestra canción especial',
-        musica: musicaFinal,
+        musica: document.getElementById('edMusica').value.trim(),
         whatsapp: document.getElementById('edWA').value.trim(),
         carta: document.getElementById('edCarta').value,
         fotos: document.getElementById('edFotos').value.split('\n').map(s => s.trim()).filter(Boolean),
@@ -585,13 +471,7 @@
           return { fecha, titulo, nota };
         }).filter(h => h.titulo || h.nota)
       };
-
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-      } catch {
-        alert('El audio subido es muy pesado para guardarse en localStorage; usa una URL de YouTube o .mp3 para conservarlo al recargar.');
-      }
-
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       renderTodo();
       actualizarContador();
       toggleEditor(false);
@@ -611,7 +491,6 @@
       const reader = new FileReader();
       reader.onload = () => {
         try {
-          audioDataUrlTemporal = '';
           data = { ...DEFAULT_DATA, ...JSON.parse(reader.result) };
           localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
           renderTodo();
@@ -625,7 +504,6 @@
     }
 
     function restaurarDemo() {
-      audioDataUrlTemporal = '';
       localStorage.removeItem(STORAGE_KEY);
       data = structuredClone(DEFAULT_DATA);
       renderTodo();
