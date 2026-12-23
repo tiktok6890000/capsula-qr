@@ -46,6 +46,10 @@
         inset 0 0 0 22px rgba(15, 23, 42, 0.85),
         0 12px 28px rgba(0, 0, 0, 0.55);
       animation: girarVinilo 7s linear infinite;
+      animation-play-state: paused;
+    }
+    .vinilo.girando {
+      animation-play-state: running;
     }
   </style>
 </head>
@@ -107,28 +111,34 @@
         </div>
       </div>
 
-      <!-- Disco giratorio + YouTube embebido SIEMPRE en la carta de presentación -->
-      <div class="bg-slate-950/90 border border-amber-500/25 rounded-2xl p-4 text-left space-y-3">
-        <div class="flex items-center gap-4">
-          <div class="vinilo w-16 h-16 rounded-full shrink-0 flex items-center justify-center" aria-hidden="true">
-            <img id="fotoDisco" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=300&q=80"
-              alt="Carátula" class="w-7 h-7 rounded-full object-cover border border-amber-300/70" />
+      <!-- Disco giratorio + Solo botón Play (sin recuadro de video) -->
+      <div class="bg-slate-950/90 border border-amber-500/25 rounded-2xl p-4 text-left space-y-2.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div id="discoVinilo" class="vinilo w-14 h-14 rounded-full shrink-0 flex items-center justify-center" aria-hidden="true">
+              <img id="fotoDisco" src="https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=300&q=80"
+                alt="Carátula" class="w-6 h-6 rounded-full object-cover border border-amber-300/70" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Canción de la cápsula</p>
+              <p id="tituloCancion" class="text-sm font-bold text-white truncate">Nuestra canción especial</p>
+              <p id="estadoYT" class="text-[11px] text-slate-400">Listo para reproducir</p>
+            </div>
           </div>
-          <div class="min-w-0 flex-1">
-            <p class="text-[10px] uppercase tracking-wider text-amber-300 font-semibold">Canción de la cápsula</p>
-            <p id="tituloCancion" class="text-sm font-bold text-white truncate">Nuestra canción especial</p>
-            <p class="text-[11px] text-slate-400">Toca play aquí mismo sin salir de la carta</p>
-          </div>
+
+          <button type="button" id="btnPlayYT" onclick="togglePlayYT()"
+            class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs shrink-0">
+            Play
+          </button>
         </div>
 
-        <div class="aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-black">
-          <iframe id="ytPlayer" class="w-full h-full" src="" title="Canción de YouTube"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <!-- Reproductor oculto para audio de YouTube -->
+        <div class="w-px h-px overflow-hidden opacity-0 pointer-events-none" aria-hidden="true">
+          <div id="ytHost"></div>
         </div>
 
-        <p id="avisoYT" class="hidden text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2.5">
-          Pega un enlace válido de YouTube en <strong>Editar</strong> (watch, youtu.be o shorts).
+        <p id="avisoYT" class="hidden text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2">
+          Si el navegador bloquea el audio oculto en este video, prueba otro enlace de YouTube en <strong>Editar</strong>.
         </p>
       </div>
 
@@ -284,7 +294,7 @@
   </aside>
 
   <script>
-    const STORAGE_KEY = 'capsula_qr_data_v7';
+    const STORAGE_KEY = 'capsula_qr_data_v8';
     const DEFAULT_DATA = {
       ocasion: 'Aniversario',
       titulo: 'David & Paola',
@@ -313,6 +323,9 @@
 
     let data = cargarData();
     let mostrarTodosHitos = false;
+    let ytPlayer = null;
+    let ytApiLista = false;
+    let ytReproduciendo = false;
 
     function cargarData() {
       try {
@@ -331,21 +344,68 @@
       return m ? m[1] : '';
     }
 
-    function cargarYouTubeEnCarta() {
-      const ytId = extraerIdYouTube(data.musica);
-      const iframe = document.getElementById('ytPlayer');
-      const aviso = document.getElementById('avisoYT');
+    function setEstadoReproductor(playing, texto) {
+      ytReproduciendo = playing;
+      document.getElementById('discoVinilo').classList.toggle('girando', playing);
+      document.getElementById('btnPlayYT').textContent = playing ? 'Pausa' : 'Play';
+      document.getElementById('estadoYT').textContent = texto || (playing ? 'Reproduciendo...' : 'Pausado');
+    }
 
-      if (!ytId) {
-        iframe.src = '';
-        aviso.classList.remove('hidden');
+    function prepararYouTube() {
+      const ytId = extraerIdYouTube(data.musica);
+      setEstadoReproductor(false, ytId ? 'Listo para reproducir' : 'Sin link de YouTube');
+      document.getElementById('avisoYT').classList.add('hidden');
+
+      if (!ytId || !ytApiLista || !window.YT?.Player) return;
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+        ytPlayer.cueVideoById(ytId);
         return;
       }
 
-      aviso.classList.add('hidden');
-      const embedUrl = `https://www.youtube-nocookie.com/embed/${ytId}?rel=0&playsinline=1`;
-      if (iframe.src !== embedUrl) {
-        iframe.src = embedUrl;
+      ytPlayer = new window.YT.Player('ytHost', {
+        height: '1',
+        width: '1',
+        videoId: ytId,
+        playerVars: { playsinline: 1, rel: 0 },
+        events: {
+          onStateChange: (ev) => {
+            if (ev.data === window.YT.PlayerState.PLAYING) {
+              setEstadoReproductor(true, 'Reproduciendo...');
+            } else if (ev.data === window.YT.PlayerState.PAUSED) {
+              setEstadoReproductor(false, 'Pausado');
+            } else if (ev.data === window.YT.PlayerState.ENDED) {
+              setEstadoReproductor(false, 'Finalizó');
+            }
+          },
+          onError: () => {
+            setEstadoReproductor(false, 'No disponible en oculto');
+            document.getElementById('avisoYT').classList.remove('hidden');
+          }
+        }
+      });
+    }
+
+    window.onYouTubeIframeAPIReady = function () {
+      ytApiLista = true;
+      prepararYouTube();
+    };
+
+    function togglePlayYT() {
+      const ytId = extraerIdYouTube(data.musica);
+      if (!ytId) {
+        document.getElementById('avisoYT').classList.remove('hidden');
+        return;
+      }
+      if (!ytPlayer || typeof ytPlayer.playVideo !== 'function') {
+        document.getElementById('estadoYT').textContent = 'Cargando reproductor...';
+        prepararYouTube();
+        return;
+      }
+      if (ytReproduciendo) {
+        ytPlayer.pauseVideo();
+      } else {
+        ytPlayer.playVideo();
       }
     }
 
@@ -406,7 +466,7 @@
       document.getElementById('urlActualTexto').textContent = urlActual;
       document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(urlActual)}`;
 
-      cargarYouTubeEnCarta();
+      prepararYouTube();
     }
 
     function actualizarContador() {
@@ -519,6 +579,10 @@
     renderTodo();
     actualizarContador();
     setInterval(actualizarContador, 1000);
+
+    const tagYT = document.createElement('script');
+    tagYT.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(tagYT);
   </script>
 </body>
 </html>
