@@ -67,8 +67,8 @@
           class="text-xs px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">
           Copiar link
         </button>
-        <button type="button" onclick="toggleEditor(true)"
-          class="text-xs px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold">
+        <button id="btnEditar" type="button" onclick="toggleEditor(true)"
+          class="hidden text-xs px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold">
           Editar
         </button>
       </div>
@@ -311,7 +311,7 @@
   </aside>
 
   <script>
-    const STORAGE_KEY = 'capsula_qr_data_v10';
+    const STORAGE_KEY = 'capsula_qr_data_v11';
     const DEFAULT_DATA = {
       ocasion: 'Aniversario',
       titulo: 'David & Paola',
@@ -358,6 +358,13 @@
       } catch {
         return structuredClone(DEFAULT_DATA);
       }
+    }
+
+    function obtenerEnlacePublico() {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('admin');
+      url.hash = '';
+      return url.toString();
     }
 
     function extractYouTubeId(input) {
@@ -641,9 +648,9 @@
         </button>
       `).join('');
 
-      const urlActual = window.location.href;
-      document.getElementById('urlActualTexto').textContent = urlActual;
-      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(urlActual)}`;
+      const urlPublica = obtenerEnlacePublico();
+      document.getElementById('urlActualTexto').textContent = urlPublica;
+      document.getElementById('qrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(urlPublica)}`;
 
       configurarAudio();
     }
@@ -766,9 +773,21 @@
     }
 
     function copiarEnlace() {
-      navigator.clipboard?.writeText(window.location.href);
-      alert('Enlace copiado.');
+      navigator.clipboard?.writeText(obtenerEnlacePublico());
+      alert('Enlace para el espectador copiado.');
     }
+
+    (function activarModoAdminPorEnlace() {
+      const params = new URLSearchParams(window.location.search);
+      const quiereAdmin = params.get('admin') === '1' || window.location.hash === '#admin';
+      if (!quiereAdmin) return;
+
+      const clave = prompt('Clave de administrador:');
+      if (clave === '1234') {
+        document.getElementById('btnEditar')?.classList.remove('hidden');
+        toggleEditor(true);
+      }
+    })();
 
     renderTodo();
     actualizarContador();
