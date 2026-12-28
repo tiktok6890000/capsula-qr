@@ -111,7 +111,7 @@
         </div>
       </div>
 
-      <!-- Disco giratorio + Botón Play real con audio directo -->
+      <!-- Disco giratorio + Botón Play real (Audio directo o YouTube) -->
       <div class="bg-slate-950/90 border border-amber-500/25 rounded-2xl p-4 text-left space-y-2.5">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0">
@@ -141,9 +141,12 @@
         </div>
 
         <audio id="audioPlayer" preload="metadata"></audio>
+        <div class="w-full h-px opacity-0 overflow-hidden pointer-events-none">
+          <div id="ytPlayerContainer"></div>
+        </div>
 
         <p id="avisoAudio" class="hidden text-[11px] text-amber-200/95 bg-amber-500/10 border border-amber-400/30 rounded-xl p-2">
-          En <strong>Editar</strong> pon una URL directa de audio (<code>.mp3</code> / <code>.ogg</code>) o sube un audio desde tu teléfono.
+          En <strong>Editar</strong> pon un enlace de <strong>YouTube</strong>, una URL directa de audio (<code>.mp3</code> / <code>.ogg</code>) o sube un audio desde tu teléfono.
         </p>
       </div>
 
@@ -256,6 +259,11 @@
           <input id="edTituloCancion" type="text" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
         </div>
         <div>
+          <label class="block text-slate-400 mb-1">Enlace de YouTube</label>
+          <input id="edYouTube" type="text" placeholder="https://youtu.be/... o https://www.youtube.com/watch?v=..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
+        </div>
+        <div>
           <label class="block text-slate-400 mb-1">URL directa de audio (.mp3 / .ogg o archivo en tu repo)</label>
           <input id="edMusica" type="text" placeholder="cancion.mp3" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white" />
           <label class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 cursor-pointer">
@@ -303,7 +311,7 @@
   </aside>
 
   <script>
-    const STORAGE_KEY = 'capsula_qr_data_v9';
+    const STORAGE_KEY = 'capsula_qr_data_v10';
     const DEFAULT_DATA = {
       ocasion: 'Aniversario',
       titulo: 'David & Paola',
@@ -311,6 +319,7 @@
       fechaBase: '2022-06-15T18:00',
       portada: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=600&q=80',
       tituloCancion: 'Nuestra canción especial',
+      youtubeUrl: '',
       musica: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
       whatsapp: '50499999999',
       carta: 'Gracias por cada risa, cada viaje y cada día compartido. Este QR guarda un pedacito de nuestra historia para volver a abrirlo cuando queramos.',
@@ -333,6 +342,11 @@
     let data = cargarData();
     let mostrarTodosHitos = false;
     let audioDataUrlTemporal = '';
+    let sourceMode = 'none'; // 'none' | 'audio' | 'youtube'
+    let ytPlayer = null;
+    let ytReady = false;
+    let ytPollTimer = null;
+    let pendingYTId = '';
 
     const audioEl = document.getElementById('audioPlayer');
     const discoEl = document.getElementById('discoVinilo');
@@ -344,6 +358,26 @@
       } catch {
         return structuredClone(DEFAULT_DATA);
       }
+    }
+
+    function extractYouTubeId(input) {
+      if (!input) return '';
+      const trimmed = String(input).trim();
+      if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) return trimmed;
+      try {
+        const url = new URL(trimmed);
+        if (url.hostname.includes('youtu.be')) {
+          return url.pathname.replace(/^\/+/, '').slice(0, 11);
+        }
+        if (url.hostname.includes('youtube.com')) {
+          const v = url.searchParams.get('v');
+          if (v) return v.slice(0, 11);
+          const parts = url.pathname.split('/').filter(Boolean);
+          const idx = parts.findIndex((p) => p === 'embed' || p === 'shorts' || p === 'live');
+          if (idx !== -1 && parts[idx + 1]) return parts[idx + 1].slice(0, 11);
+        }
+      } catch {}
+      return '';
     }
 
     function formatearTiempo(seg) {
@@ -359,32 +393,143 @@
       document.getElementById('estadoAudio').textContent = texto || (playing ? 'Reproduciendo...' : 'Listo para reproducir');
     }
 
-    function configurarAudio() {
-      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
-      const aviso = document.getElementById('avisoAudio');
+    function stopYouTubePolling() {
+      if (ytPollTimer) {
+        clearInterval(ytPollTimer);
+        ytPollTimer = null;
+      }
+    }
 
+    function startYouTubePolling() {
+      stopYouTubePolling();
+      ytPollTimer = setInterval(() => {
+        if (!ytReady || !ytPlayer || sourceMode !== 'youtube') return;
+        const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+        const cur = ytPlayer.getCurrentTime ? ytPlayer.getCurrentTime() : 0;
+        if (dur > 0) {
+          document.getElementById('barraAudio').max = dur;
+          document.getElementById('barraAudio').value = cur;
+          document.getElementById('tiempoActual').textContent = formatearTiempo(cur);
+          document.getElementById('tiempoTotal').textContent = formatearTiempo(dur);
+        }
+      }, 400);
+    }
+
+    function createYTPlayer(videoId, autoplay) {
+      ytPlayer = new YT.Player('ytPlayerContainer', {
+        height: '180',
+        width: '320',
+        videoId,
+        playerVars: {
+          autoplay: autoplay ? 1 : 0,
+          rel: 0,
+          playsinline: 1
+        },
+        events: {
+          onReady: (event) => {
+            ytReady = true;
+            event.target.setVolume(85);
+            const dur = event.target.getDuration();
+            if (dur > 0) {
+              document.getElementById('barraAudio').max = dur;
+              document.getElementById('tiempoTotal').textContent = formatearTiempo(dur);
+            }
+            if (autoplay) event.target.playVideo();
+            startYouTubePolling();
+          },
+          onStateChange: (event) => {
+            if (sourceMode !== 'youtube') return;
+            if (event.data === YT.PlayerState.PLAYING) {
+              setEstado(true, 'Reproduciendo YouTube...');
+              startYouTubePolling();
+            } else if (event.data === YT.PlayerState.PAUSED) {
+              setEstado(false, 'Pausado');
+            } else if (event.data === YT.PlayerState.ENDED) {
+              setEstado(false, 'Finalizó');
+            }
+          }
+        }
+      });
+    }
+
+    function ensureYouTubePlayer(videoId, autoplay = false) {
+      pendingYTId = videoId;
+      sourceMode = 'youtube';
       audioEl.pause();
-      audioEl.currentTime = 0;
-      document.getElementById('barraAudio').value = 0;
-      document.getElementById('tiempoActual').textContent = '0:00';
-      setEstado(false, fuente ? 'Listo para reproducir' : 'Sin audio');
+      document.getElementById('avisoAudio').classList.add('hidden');
 
-      const esExterno = /(?:youtube\.com|youtu\.be|spotify\.com|music\.apple\.com)/i.test(fuente);
-      if (!fuente || (!audioDataUrlTemporal && esExterno)) {
-        audioEl.removeAttribute('src');
-        aviso.classList.toggle('hidden', !fuente);
+      if (!window.YT || !window.YT.Player) {
+        if (!document.getElementById('yt-api-script')) {
+          const tag = document.createElement('script');
+          tag.id = 'yt-api-script';
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+        window.onYouTubeIframeAPIReady = () => {
+          createYTPlayer(pendingYTId, autoplay);
+        };
         return;
       }
 
+      if (!ytPlayer) {
+        createYTPlayer(videoId, autoplay);
+      } else if (ytReady) {
+        if (autoplay) ytPlayer.loadVideoById(videoId);
+        else ytPlayer.cueVideoById(videoId);
+        startYouTubePolling();
+      }
+    }
+
+    function configurarAudio() {
+      const aviso = document.getElementById('avisoAudio');
+      const ytId = !audioDataUrlTemporal ? extractYouTubeId(data.youtubeUrl) : '';
+      const fuenteAudio = audioDataUrlTemporal || (data.musica || '').trim();
+
+      audioEl.pause();
+      audioEl.currentTime = 0;
+      stopYouTubePolling();
+      document.getElementById('barraAudio').value = 0;
+      document.getElementById('tiempoActual').textContent = '0:00';
+      document.getElementById('tiempoTotal').textContent = '0:00';
+
+      if (ytId) {
+        ensureYouTubePlayer(ytId, false);
+        setEstado(false, 'YouTube listo');
+        return;
+      }
+
+      if (ytPlayer && ytReady) ytPlayer.stopVideo();
+
+      const esExterno = /(?:youtube\.com|youtu\.be|spotify\.com|music\.apple\.com)/i.test(fuenteAudio);
+      if (!fuenteAudio || (!audioDataUrlTemporal && esExterno)) {
+        sourceMode = 'none';
+        audioEl.removeAttribute('src');
+        setEstado(false, fuenteAudio ? 'Enlace no compatible' : 'Sin audio');
+        aviso.classList.toggle('hidden', !fuenteAudio);
+        return;
+      }
+
+      sourceMode = 'audio';
       aviso.classList.add('hidden');
-      audioEl.src = fuente;
+      audioEl.src = fuenteAudio;
       audioEl.load();
+      setEstado(false, 'Listo para reproducir');
     }
 
     function toggleAudio() {
-      const fuente = audioDataUrlTemporal || (data.musica || '').trim();
-      const esExterno = /(?:youtube\.com|youtu\.be|spotify\.com|music\.apple\.com)/i.test(fuente);
-      if (!fuente || (!audioDataUrlTemporal && esExterno)) {
+      if (sourceMode === 'youtube' && ytPlayer && ytReady) {
+        const state = ytPlayer.getPlayerState ? ytPlayer.getPlayerState() : -1;
+        if (state === YT.PlayerState.PLAYING) {
+          ytPlayer.pauseVideo();
+          setEstado(false, 'Pausado');
+        } else {
+          ytPlayer.playVideo();
+          setEstado(true, 'Reproduciendo YouTube...');
+        }
+        return;
+      }
+
+      if (sourceMode !== 'audio' || !audioEl.src) {
         document.getElementById('avisoAudio').classList.remove('hidden');
         return;
       }
@@ -403,22 +548,29 @@
     }
 
     function buscarAudio(val) {
+      if (sourceMode === 'youtube' && ytPlayer && ytReady) {
+        ytPlayer.seekTo(Number(val), true);
+        return;
+      }
       if (!audioEl.duration) return;
       audioEl.currentTime = (Number(val) / 100) * audioEl.duration;
     }
 
     audioEl.addEventListener('timeupdate', () => {
-      if (!audioEl.duration) return;
+      if (sourceMode !== 'audio' || !audioEl.duration) return;
+      document.getElementById('barraAudio').max = 100;
       document.getElementById('barraAudio').value = (audioEl.currentTime / audioEl.duration) * 100;
       document.getElementById('tiempoActual').textContent = formatearTiempo(audioEl.currentTime);
     });
 
     audioEl.addEventListener('loadedmetadata', () => {
+      if (sourceMode !== 'audio') return;
+      document.getElementById('barraAudio').max = 100;
       document.getElementById('tiempoTotal').textContent = formatearTiempo(audioEl.duration);
     });
 
     audioEl.addEventListener('ended', () => {
-      setEstado(false, 'Finalizó');
+      if (sourceMode === 'audio') setEstado(false, 'Finalizó');
     });
 
     function cargarAudioLocal(e) {
@@ -427,8 +579,10 @@
       const reader = new FileReader();
       reader.onload = () => {
         audioDataUrlTemporal = String(reader.result || '');
+        document.getElementById('edYouTube').value = '';
         document.getElementById('edMusica').value = '';
         document.getElementById('edTituloCancion').value = file.name.replace(/\.[^.]+$/, '');
+        data.youtubeUrl = '';
         configurarAudio();
       };
       reader.readAsDataURL(file);
@@ -530,6 +684,7 @@
         document.getElementById('edFecha').value = data.fechaBase;
         document.getElementById('edPortada').value = data.portada;
         document.getElementById('edTituloCancion').value = data.tituloCancion || '';
+        document.getElementById('edYouTube').value = data.youtubeUrl || '';
         document.getElementById('edMusica').value = audioDataUrlTemporal ? '' : (data.musica || '');
         document.getElementById('edWA').value = data.whatsapp;
         document.getElementById('edCarta').value = data.carta;
@@ -540,9 +695,10 @@
     }
 
     function guardarCambiosEditor() {
+      const youtubeInput = document.getElementById('edYouTube').value.trim();
       const musicaInput = document.getElementById('edMusica').value.trim();
       const musicaFinal = musicaInput || audioDataUrlTemporal || data.musica || '';
-      if (musicaInput) audioDataUrlTemporal = '';
+      if (musicaInput || youtubeInput) audioDataUrlTemporal = '';
 
       data = {
         ocasion: document.getElementById('edOcasion').value,
@@ -551,6 +707,7 @@
         fechaBase: document.getElementById('edFecha').value || DEFAULT_DATA.fechaBase,
         portada: document.getElementById('edPortada').value.trim() || DEFAULT_DATA.portada,
         tituloCancion: document.getElementById('edTituloCancion').value.trim() || 'Nuestra canción especial',
+        youtubeUrl: youtubeInput,
         musica: musicaFinal,
         whatsapp: document.getElementById('edWA').value.trim(),
         carta: document.getElementById('edCarta').value,
@@ -564,7 +721,7 @@
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
       } catch {
-        alert('El audio subido es muy pesado para guardarse en localStorage; usa una URL .mp3 para conservarlo al recargar.');
+        alert('El audio subido es muy pesado para guardarse en localStorage; usa una URL .mp3 o un enlace de YouTube para conservarlo al recargar.');
       }
 
       renderTodo();
